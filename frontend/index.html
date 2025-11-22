@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>TinyLink Dashboard</title>
+
+<style>
+    body {
+        background: linear-gradient(135deg, #cfd9ff, #e9f0ff);
+        font-family: Arial, sans-serif;
+        margin: 0;
+        padding: 0;
+    }
+
+    /* MAIN CARD */
+    .container {
+        max-width: 900px;
+        margin: 40px auto;
+        background: rgba(255, 255, 255, 0.95);
+        padding: 30px;
+        border-radius: 16px;
+        box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+        border: 2px solid #d6dbf5;
+    }
+
+    /* HEADERS */
+    h1 {
+        text-align: center;
+        font-size: 34px;
+        margin-bottom: 5px;
+        color: #2b3ac6;
+    }
+
+    h1 + p {
+        text-align: center;
+        color: #555;
+        margin-bottom: 25px;
+    }
+
+    h2 {
+        color: #2b3ac6;
+        margin-bottom: 10px;
+        margin-top: 25px;
+    }
+
+    /* INPUT FORM */
+    .input-row {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+
+    input {
+        padding: 10px;
+        border-radius: 6px;
+        border: 1px solid #b5b5b5;
+        flex: 1;
+    }
+
+    button {
+        padding: 10px 15px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: bold;
+    }
+
+    .btn-create {
+        background: #4f6cff;
+        color: white;
+    }
+    .btn-create:hover {
+        background: #3b53cc;
+    }
+
+    /* SUCCESS MESSAGE */
+    .success-msg {
+        background: #b1f7c6;
+        color: #065f32;
+        padding: 10px;
+        text-align: center;
+        border-radius: 8px;
+        display: none;
+        margin-bottom: 20px;
+        border: 1px solid #7be08a;
+        font-weight: bold;
+    }
+
+    /* SEARCH BAR */
+    .search-row {
+        display: flex;
+        gap: 10px;
+        max-width: 400px;
+        margin-bottom: 15px;
+    }
+
+    /* TABLE OUTER BOX */
+    .table-card {
+        border: 2px solid #b6bced;
+        border-radius: 12px;
+        padding: 15px;
+        background: #fff;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    /* DATA TABLE */
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 15px;
+    }
+
+    th {
+        background: #eef2ff;
+        padding: 10px;
+        border: 1px solid #c5caf4;
+        text-align: center;
+        font-weight: bold;
+    }
+
+    td {
+        padding: 10px;
+        border: 1px solid #c5caf4;
+    }
+
+    tr:nth-child(even) {
+        background: #f5f7ff;
+    }
+
+    tr:hover {
+        background: #e8edff;
+    }
+
+    /* ACTION BUTTONS */
+    .actions {
+        display: flex;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .btn-delete {
+        background: #ff4d4f;
+        color: white;
+        padding: 6px 10px;
+        border-radius: 6px;
+    }
+    .btn-delete:hover {
+        background: #d9363e;
+    }
+
+    .btn-stats {
+        background: #4caf50;
+        color: white;
+        padding: 6px 10px;
+        border-radius: 6px;
+    }
+    .btn-stats:hover {
+        background: #3d8b40;
+    }
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🔗 TinyLink Dashboard</h1>
+    <p>Shorten • Track • Analyze URL performance</p>
+
+    <div id="successMsg" class="success-msg"></div>
+
+    <!-- CREATE LINK -->
+    <h2>Create Short Link</h2>
+    <div class="input-row">
+        <input id="longUrl" type="text" placeholder="Enter long URL (https://...)">
+        <input id="customCode" type="text" placeholder="Custom code (optional)">
+        <button class="btn-create" onclick="createLink()">Create</button>
+    </div>
+
+    <!-- SEARCH -->
+    <h2>All Links</h2>
+    <div class="search-row">
+        <input id="searchCode" type="text" placeholder="Search by code...">
+        <button onclick="searchLinks()">Search</button>
+        <button onclick="clearSearch()">Clear</button>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-card">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width:120px;">Code</th>
+                    <th>URL</th>
+                    <th style="width:70px;">Clicks</th>
+                    <th style="width:160px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="linksBody"></tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+const API = "http://localhost:3000/api/links";
+
+async function loadLinks() {
+    const res = await fetch(API);
+    const data = await res.json();
+
+    const body = document.getElementById("linksBody");
+    body.innerHTML = "";
+
+    data.links.forEach(link => {
+        const redirectUrl = `http://localhost:3000/${link.code}`;
+        const statsUrl = `stats.html?code=${link.code}`;
+
+        body.innerHTML += `
+            <tr>
+                <td>${link.code}</td>
+
+                <td>
+                    <a href="${redirectUrl}" target="_blank">
+                        ${link.target_url}
+                    </a>
+                </td>
+
+                <td style="text-align:center">${link.clicks}</td>
+
+                <td class="actions">
+                    <button class="btn-delete" onclick="deleteLink('${link.code}')">Delete</button>
+                    <button class="btn-stats" onclick="window.location='${statsUrl}'">Stats</button>
+                </td>
+            </tr>
+        `;
+    });
+}
+
+async function createLink() {
+    const longUrl = document.getElementById("longUrl").value.trim();
+    const customCode = document.getElementById("customCode").value.trim();
+
+    if (!longUrl) {
+        showMsg("Please enter a valid URL");
+        return;
+    }
+
+    const res = await fetch(API, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ target_url: longUrl, custom_code: customCode })
+    });
+
+    const data = await res.json();
+
+    if (res.status === 409) {
+        showMsg("Custom code already taken!");
+        return;
+    }
+
+    if (res.status !== 201) {
+        showMsg(data.error || "Failed to create link");
+        return;
+    }
+
+    showMsg("Short link created successfully!");
+    document.getElementById("longUrl").value = "";
+    document.getElementById("customCode").value = "";
+
+    loadLinks();
+}
+
+async function deleteLink(code) {
+    await fetch(`${API}/${code}`, { method: "DELETE" });
+    loadLinks();
+}
+
+function searchLinks() {
+    const q = document.getElementById("searchCode").value.trim().toLowerCase();
+    const rows = document.querySelectorAll("#linksBody tr");
+
+    rows.forEach(row => {
+        const code = row.children[0].innerText.toLowerCase();
+        row.style.display = code.includes(q) ? "" : "none";
+    });
+}
+
+function clearSearch() {
+    document.getElementById("searchCode").value = "";
+    searchLinks();
+}
+
+function showMsg(message) {
+    const box = document.getElementById("successMsg");
+    box.textContent = message;
+    box.style.display = "block";
+    setTimeout(() => (box.style.display = "none"), 2500);
+}
+
+loadLinks();
+</script>
+
+</body>
+</html>
